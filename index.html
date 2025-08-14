@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEDIC v2 turbo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(ellipse at center, #0c1220 0%, #0f172a 70%),
+                  linear-gradient(135deg, #0c1220, #1a2439);
+      color: white;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100vh;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    #sphereCanvas {
+      z-index: 1;
+      filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.5));
+    }
+
+    .title {
+      position: absolute;
+      top: 40px;
+      z-index: 10;
+      text-align: center;
+      animation: fadeInDown 1s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .title h1 {
+      font-size: 3.5rem;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8, #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 20px rgba(34, 211, 238, 0.4);
+      letter-spacing: 3px;
+      font-weight: 800;
+      animation: textPulse 3s infinite alternate;
+    }
+
+    .title p {
+      font-size: 1.3rem;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 20px;
+      background: linear-gradient(90deg, #e0f2fe, #bae6fd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      animation: fadeIn 2s ease-out 0.5s forwards;
+      opacity: 0;
+    }
+
+    /* To-Do List Styles */
+    .todo-container {
+      position: absolute;
+      right: 30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 350px;
+      max-height: 70vh;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 20px;
+      padding: 25px;
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      z-index: 10;
+      opacity: 0;
+      animation: slideInRight 0.8s ease-out 1s forwards;
+    }
+
+    .todo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .todo-header h2 {
+      font-size: 1.4rem;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+    }
+
+    .todo-toggle {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+
+    .todo-toggle:hover {
+      color: #22d3ee;
+    }
+
+    .todo-input-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .todo-input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+      border: none;
+      background: rgba(30, 41, 59, 0.8);
+      color: white;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .todo-input:focus {
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .todo-input::placeholder {
+      color: #64748b;
+    }
+
+    .add-btn {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      color: #0f172a;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+    }
+
+    .add-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(34, 211, 238, 0.4);
+    }
+
+    .todo-list {
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(34, 211, 238, 0.3) transparent;
+    }
+
+    .todo-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .todo-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .todo-list::-webkit-scrollbar-thumb {
+      background: rgba(34, 211, 238, 0.3);
+      border-radius: 3px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      background: rgba(30, 41, 59, 0.6);
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      border: 1px solid transparent;
+    }
+
+    .todo-item:hover {
+      background: rgba(30, 41, 59, 0.8);
+      border-color: rgba(34, 211, 238, 0.2);
+      transform: translateX(3px);
+    }
+
+    .todo-checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid #64748b;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .todo-checkbox.checked {
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      border-color: #22d3ee;
+    }
+
+    .todo-checkbox.checked::after {
+      content: '✓';
+      position: absolute;
+      top: -2px;
+      left: 2px;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      transition: all 0.3s ease;
+    }
+
+    .todo-text.completed {
+      text-decoration: line-through;
+      opacity: 0.6;
+      color: #94a3b8;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      border-radius: 6px;
+      transition: all 0.3s ease;
+      opacity: 0;
+    }
+
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      transform: scale(1.1);
+    }
+
+    .todo-stats {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 0.85rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .todo-container.minimized {
+      width: 60px;
+      height: 60px;
+      padding: 15px;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .todo-container.minimized > *:not(.todo-toggle) {
+      display: none;
+    }
+
+    .todo-container.minimized .todo-toggle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.5rem;
+    }
+
+    /* MODE TOGGLE STYLES */
+    .mode-toggle-container {
+      position: absolute;
+      top: 150px;
+      z-index: 10;
+      width: min(90%, 650px);
+      display: flex;
+      justify-content: center;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease-out 0.7s forwards;
+    }
+
+    .mode-toggle {
+      display: flex;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 50px;
+      padding: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3),
+                  inset 0 0 10px rgba(148, 163, 184, 0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .mode-btn {
+      padding: 12px 24px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1rem;
+      border-radius: 40px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: #e0f2fe;
+      background: rgba(30, 41, 59, 0.4);
+    }
+
+    .mode-btn.active {
+      color: #0f172a;
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      box-shadow: 0 5px 20px rgba(34, 211, 238, 0.4);
+    }
+
+    .mode-btn.active:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 25px rgba(34, 211, 238, 0.6);
+    }
+
+    .mode-btn::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+      );
+      transform: rotate(30deg);
+      transition: all 0.6s;
+    }
+
+    .mode-btn:hover::after {
+      transform: rotate(30deg) translate(20%, 100%);
+    }
+
+    /* CHAT BOX STYLES */
+    #chatBox {
+      position: absolute;
+      bottom: 50px;
+      width: min(90%, 650px);
+      display: flex;
+      gap: 15px;
+      z-index: 10;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease-out 0.5s forwards;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 50px;
+      padding: 8px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3),
+                  inset 0 0 10px rgba(148, 163, 184, 0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .voice-btn {
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      color: #0f172a;
+      border: none;
+      border-radius: 50%;
+      width: 56px;
+      height: 56px;
+      font-size: 2rem;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(34, 211, 238, 0.4);
+      margin-right: 10px;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    .voice-btn.listening {
+      background: linear-gradient(135deg, #38bdf8, #22d3ee);
+      animation: pulse 1s infinite alternate;
+      transform: scale(1.1);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.4); }
+      100% { box-shadow: 0 0 0 12px rgba(34, 211, 238, 0.1); }
+    }
+
+    .mute-btn {
+      background: #334155;
+      color: #e0f2fe;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      margin-right: 10px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .mute-btn.muted {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .voice-status {
+      color: #94a3b8;
+      font-size: 1.1rem;
+      margin-left: 10px;
+      font-style: italic;
+      min-width: 180px;
+      transition: color 0.3s;
+    }
+
+    .voice-status.listening {
+      color: #22d3ee;
+      font-weight: bold;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 0.9; }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateY(-50%) translateX(100px); }
+      to { opacity: 1; transform: translateY(-50%) translateX(0); }
+    }
+
+    @keyframes textPulse {
+      0% { text-shadow: 0 0 15px rgba(34, 211, 238, 0.4); }
+      100% { text-shadow: 0 0 30px rgba(34, 211, 238, 0.7), 
+                         0 0 60px rgba(56, 189, 248, 0.4); }
+    }
+
+    @media (max-width: 1200px) {
+      .todo-container {
+        right: 20px;
+        width: 300px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .title h1 {
+        font-size: 2.5rem;
+      }
+      
+      .title p {
+        font-size: 1.1rem;
+        padding: 0 20px;
+      }
+      
+      .todo-container {
+        position: fixed;
+        top: auto;
+        bottom: 120px;
+        right: 20px;
+        left: 20px;
+        width: auto;
+        transform: none;
+        max-height: 50vh;
+      }
+      
+      .mode-toggle-container {
+        top: 130px;
+        width: 90%;
+      }
+      
+      .mode-btn {
+        padding: 10px 15px;
+        font-size: 0.9rem;
+      }
+      
+      #chatBox {
+        width: 90%;
+        padding: 6px;
+      }
+      
+      #message {
+        padding: 16px 24px;
+        font-size: 1.05rem;
+      }
+      
+      #sendBtn {
+        padding: 0 26px;
+        font-size: 1.05rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">
+      <h1>VEDIC</h1>
+    </div>
+    
+    <canvas id="sphereCanvas"></canvas>
+    <canvas class="particles" id="particleCanvas"></canvas>
+    
+    <!-- To-Do List Container -->
+    <div class="todo-container" id="todoContainer">
+      <div class="todo-header">
+        <h2>Tasks</h2>
+        <button class="todo-toggle" id="todoToggle">─</button>
+      </div>
+      
+      <div class="todo-input-container">
+        <input type="text" class="todo-input" id="todoInput" placeholder="Add a new task..." />
+        <button class="add-btn" id="addBtn">Add</button>
+      </div>
+      
+      <div class="todo-list" id="todoList"></div>
+      
+      <div class="todo-stats" id="todoStats">
+        0 tasks • 0 completed
+      </div>
+    </div>
+    
+    <!-- API Mode Toggle -->
+    <div class="mode-toggle-container">
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="mistral">Flash</button>
+        <button class="mode-btn" data-mode="deepseek_v3">Think</button>
+        <button class="mode-btn" data-mode="deepseek_r1">DeepThink</button>
+      </div>
+    </div>
+    
+    <!-- Chat Box -->
+    <div id="chatBox" class="voice-chat-box">
+      <button id="voiceBtn" class="voice-btn">🎤</button>
+      <span id="voiceStatus" class="voice-status">Click 'Speak' and start talking...</span>
+    </div>
+  </div>
+
+  <script>
+    // Initialize Three.js for the main sphere
+    const canvas = document.getElementById("sphereCanvas");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    // Create main sphere
+    const geometry = new THREE.SphereGeometry(2.5, 64, 64);
+    const material = new THREE.PointsMaterial({
+      color: 0x00bfff,
+      size: 0.05,
+      transparent: true,
+      opacity: 0.95
+    });
+    
+    const sphere = new THREE.Points(geometry, material);
+    scene.add(sphere);
+
+    // Add subtle lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+    
+    const pointLight = new THREE.PointLight(0x22d3ee, 1.5);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+    
+    camera.position.z = 6;
+
+    // Animation variables
+    let isSpeaking = false;
+    let pulseIntensity = 0;
+    let targetScale = 1;
+    let currentScale = 1;
+    const lerpFactor = 0.1;
+
+    // Smooth animation function
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      // Rotate main sphere
+      sphere.rotation.y += 0.003;
+      sphere.rotation.x += 0.001;
+      
+      // Speaking animation with smooth scaling
+      if (isSpeaking) {
+        pulseIntensity = 0.05 * Math.sin(Date.now() * 0.01);
+        targetScale = 1 + pulseIntensity;
+        
+        // Pulsate light
+        pointLight.intensity = 1.5 + Math.sin(Date.now() * 0.01) * 0.5;
+      } else {
+        targetScale = 1;
+        pointLight.intensity = 1.5;
+      }
+      
+      // Smooth scaling with lerp
+      currentScale = currentScale + (targetScale - currentScale) * lerpFactor;
+      sphere.scale.set(currentScale, currentScale, currentScale);
+      
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // Create background particles with vanilla JS
+    const particleCanvas = document.getElementById('particleCanvas');
+    const ctx = particleCanvas.getContext('2d');
+    particleCanvas.width = window.innerWidth;
+    particleCanvas.height = window.innerHeight;
+    
+    const particles = [];
+    const particleCount = 150;
+    
+    class Particle {
+      constructor() {
+        this.x = Math.random() * particleCanvas.width;
+        this.y = Math.random() * particleCanvas.height;
+        this.size = Math.random() * 3 + 1;
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+        this.color = `rgba(34, 211, 238, ${Math.random() * 0.5 + 0.1})`;
+      }
+      
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        
+        if (this.x < 0 || this.x > particleCanvas.width) this.speedX *= -1;
+        if (this.y < 0 || this.y > particleCanvas.height) this.speedY *= -1;
+      }
+      
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    
+    function createParticles() {
+      for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+      }
+    }
+    
+    function animateParticles() {
+      ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+      
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        
+        // Connect particles with lines
+        for (let j = i; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (distance < 100) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(34, 211, 238, ${0.1 * (1 - distance/100)})`;
+            ctx.lineWidth = 0.5;
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      
+      requestAnimationFrame(animateParticles);
+    }
+    
+    createParticles();
+    animateParticles();
+    
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      // Resize Three.js canvas
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      
+      // Resize particle canvas
+      particleCanvas.width = window.innerWidth;
+      particleCanvas.height = window.innerHeight;
+    });
+
+    // To-Do List Functionality
+    let todos = [];
+    let todoIdCounter = 1;
+
+    const todoContainer = document.getElementById('todoContainer');
+    const todoToggle = document.getElementById('todoToggle');
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const todoStats = document.getElementById('todoStats');
+
+    // Load todos from localStorage
+    function loadTodos() {
+      try {
+        const savedTodos = localStorage.getItem('vedic-todos');
+        const savedCounter = localStorage.getItem('vedic-todo-counter');
+        
+        if (savedTodos) {
+          todos = JSON.parse(savedTodos);
+        }
+        
+        if (savedCounter) {
+          todoIdCounter = parseInt(savedCounter);
+        }
+        
+        // Ensure counter is higher than any existing todo ID
+        if (todos.length > 0) {
+          const maxId = Math.max(...todos.map(todo => todo.id));
+          todoIdCounter = Math.max(todoIdCounter, maxId + 1);
+        }
+        
+        renderTodos();
+        updateStats();
+      } catch (error) {
+        console.error('Error loading todos from localStorage:', error);
+        todos = [];
+        todoIdCounter = 1;
+      }
+    }
+
+    // Save todos to localStorage
+    function saveTodos() {
+      try {
+        localStorage.setItem('vedic-todos', JSON.stringify(todos));
+        localStorage.setItem('vedic-todo-counter', todoIdCounter.toString());
+      } catch (error) {
+        console.error('Error saving todos to localStorage:', error);
+      }
+    }
+
+    // Toggle todo container
+    todoToggle.addEventListener('click', () => {
+      todoContainer.classList.toggle('minimized');
+      todoToggle.textContent = todoContainer.classList.contains('minimized') ? '+' : '─';
+    });
+
+    // Add new todo
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) return;
+
+      const todo = {
+        id: todoIdCounter++,
+        text: text,
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+
+      todos.unshift(todo);
+      todoInput.value = '';
+      saveTodos();
+      renderTodos();
+      updateStats();
+    }
+
+    // Delete todo
+    function deleteTodo(id) {
+      todos = todos.filter(todo => todo.id !== id);
+      saveTodos();
+      renderTodos();
+      updateStats();
+    }
+
+    // Toggle todo completion
+    function toggleTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (todo) {
+        todo.completed = !todo.completed;
+        saveTodos();
+        renderTodos();
+        updateStats();
+      }
+    }
+
+    // Render todos
+    function renderTodos() {
+      todoList.innerHTML = '';
+      
+      todos.forEach(todo => {
+        const todoItem = document.createElement('div');
+        todoItem.className = 'todo-item';
+        
+        todoItem.innerHTML = `
+          <div class="todo-checkbox ${todo.completed ? 'checked' : ''}" data-id="${todo.id}"></div>
+          <span class="todo-text ${todo.completed ? 'completed' : ''}">${escapeHtml(todo.text)}</span>
+          <button class="delete-btn" data-id="${todo.id}">×</button>
+        `;
+        
+        todoList.appendChild(todoItem);
+      });
+
+      // Add event listeners
+      todoList.querySelectorAll('.todo-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('click', (e) => {
+          toggleTodo(parseInt(e.target.dataset.id));
+        });
+      });
+
+      todoList.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          deleteTodo(parseInt(e.target.dataset.id));
+        });
+      });
+    }
+
+    // Update statistics
+    function updateStats() {
+      const total = todos.length;
+      const completed = todos.filter(todo => todo.completed).length;
+      todoStats.textContent = `${total} tasks • ${completed} completed`;
+    }
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event listeners for todo functionality
+    addBtn.addEventListener('click', addTodo);
+    todoInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    // Initialize stats
+    updateStats();
+
+    // API Mode Toggle Functionality
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    let currentMode = 'mistral'; // Default mode
+
+    // Load saved mode from localStorage
+    function loadMode() {
+      const savedMode = localStorage.getItem('vedic-mode');
+      if (savedMode) {
+        currentMode = savedMode;
+        setActiveModeButton(currentMode);
+      }
+    }
+
+    // Set active mode button
+    function setActiveModeButton(mode) {
+      modeButtons.forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    // Save mode to localStorage
+    function saveMode(mode) {
+      localStorage.setItem('vedic-mode', mode);
+    }
+
+    // Mode button event listeners
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        setActiveModeButton(currentMode);
+        saveMode(currentMode);
+        
+        // Visual feedback
+        btn.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          btn.style.transform = '';
+        }, 200);
+      });
+    });
+
+    // Initialize mode
+    loadMode();
+
+    // Voice chat functionality
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    let isMuted = false; // No longer used, but keep for compatibility if referenced
+    let recognition;
+    let isListening = false;
+
+    // Clean AI response for speech
+    function cleanForSpeech(text) {
+      return text
+        .replace(/^#+\s?/gm, '')
+        .replace(/^-+\s?/gm, '')
+        .replace(/[*_~`>]/g, '')
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/`[^`]*`/g, '')
+        .replace(/\n{2,}/g, '. ')
+        .replace(/\n/g, ' ')
+        .trim();
+    }
+
+    function startRecognition() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        voiceStatus.textContent = 'Sorry, your browser does not support voice recognition.';
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        voiceBtn.classList.add('listening');
+        voiceStatus.textContent = 'Listening...';
+        voiceStatus.classList.add('listening');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        voiceBtn.classList.remove('listening');
+        voiceStatus.textContent = "Click 'Speak' and start talking...";
+        voiceStatus.classList.remove('listening');
+      };
+      recognition.onerror = (event) => {
+        isListening = false;
+        voiceBtn.classList.remove('listening');
+        voiceStatus.textContent = 'Error: ' + event.error;
+        voiceStatus.classList.remove('listening');
+      };
+      recognition.onresult = async (event) => {
+        const transcript = event.results[0][0].transcript;
+        voiceStatus.textContent = 'Heard: ' + transcript;
+        console.log('You (voice):', transcript);
+        // Send to backend
+        try {
+          voiceStatus.textContent = 'Processing...';
+          const res = await fetch('/api/vedic', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: transcript, mode: currentMode })
+          });
+          if (!res.ok) {
+            const errorText = await res.text();
+            throw new Error(`API error ${res.status}: ${errorText}`);
+          }
+          const data = await res.json();
+          console.log('VEDIC:', data.response);
+          // Speak response
+          if ('speechSynthesis' in window) {
+            const cleaned = cleanForSpeech(data.response);
+            const utterance = new SpeechSynthesisUtterance(cleaned);
+            speechSynthesis.speak(utterance);
+            utterance.onend = () => {
+              voiceStatus.textContent = "Click 'Speak' and start talking...";
+            };
+          }
+        } catch (error) {
+          console.error('Fetch error:', error);
+          voiceStatus.textContent = 'Error: ' + error.message;
+        }
+      };
+      recognition.start();
+    }
+
+    voiceBtn.onclick = () => {
+      if (!isListening) {
+        startRecognition();
+      }
+    };
+  </script>
+</body>
+</html>
